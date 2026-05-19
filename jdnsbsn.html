@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TAP OR DIE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #add8e6;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: clamp(2rem, 11vw, 4rem);
+            font-weight: 900;
+            color: black;
+            text-align: center;
+            margin-top: 25px;
+            letter-spacing: 0.05em;
+            line-height: 1;
+            text-transform: uppercase;
+        }
+
+        .credits-bar {
+            background-color: #1a1a1a;
+            color: #00ff88;
+            border-radius: 999px;
+            padding: 5px 22px;
+            font-size: 0.65rem;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 10px;
+            letter-spacing: 1px;
+        }
+
+        .divider-line {
+            width: 100%;
+            height: 6px;
+            background-color: black;
+            margin: 25px 0;
+        }
+
+        .instruction {
+            font-size: 0.6rem;
+            color: #333;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            font-weight: 900;
+            margin-bottom: 20px;
+        }
+
+        .battle-track {
+            width: 92%;
+            height: 65px;
+            background: #f0f0f0;
+            border: 5px solid black;
+            border-radius: 14px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 0px rgba(0,0,0,0.1);
+        }
+
+        .side {
+            height: 100%;
+            position: absolute;
+            top: 0;
+            transition: width 0.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .tap-area-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            width: 92%;
+            flex-grow: 1;
+            margin-bottom: 30px;
+        }
+
+        .tap-zone {
+            flex: 1;
+            background: white;
+            border: 5px solid black;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 0px black;
+            transition: transform 0.05s, box-shadow 0.05s, background-color 0.2s;
+            cursor: pointer;
+        }
+
+        .tap-zone:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0px black;
+        }
+
+        .zone-label {
+            font-size: 1.8rem;
+            font-weight: 900;
+            margin-bottom: 5px;
+            pointer-events: none;
+        }
+
+        .active-green {
+            background-color: #00ff88 !important;
+        }
+
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.94);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .win-glow {
+            text-shadow: 0 0 30px rgba(255,255,255,0.8);
+            animation: pulse 0.8s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .btn-rematch {
+            background-color: #00ff88;
+            color: black;
+            padding: 15px 0;
+            width: 260px;
+            font-size: 1.8rem;
+            font-weight: 900;
+            border-radius: 14px;
+            text-transform: uppercase;
+            border: 4px solid black;
+            box-shadow: 0 8px 0px #00a85a;
+            transition: all 0.1s;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-rematch:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0px #00a85a;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-title">TAP TAKEOVER</div>
+    
+    <div class="credits-bar">
+        THANKS: BASIL · ASHMITH · EDWIN · DEV
+    </div>
+
+    <div class="divider-line"></div>
+
+    <div class="instruction">BATTLE MODE / CLICKER COMBAT</div>
+
+    <div class="battle-track">
+        <div id="side-l" class="side left-0 bg-[#ff3e3e]" style="width: 50%;"></div>
+        <div id="side-r" class="side right-0 bg-[#0070ff]" style="width: 50%;"></div>
+        <div class="absolute inset-0 flex items-center justify-center text-white font-black italic text-2xl pointer-events-none mix-blend-difference tracking-tighter">
+            VS
+        </div>
+    </div>
+
+    <div class="tap-area-container">
+        <div class="tap-zone" id="zone-l" onmousedown="tap('L')">
+            <div class="zone-label" id="text-l">GREY</div>
+            <div class="text-[10px] font-bold opacity-30 tracking-widest uppercase">Tap L</div>
+        </div>
+        <div class="tap-zone active-green" id="zone-r" onmousedown="tap('R')">
+            <div class="zone-label" id="text-r">RED</div>
+            <div class="text-[10px] font-bold opacity-30 tracking-widest uppercase">Tap R</div>
+        </div>
+    </div>
+
+    <div class="mb-8 flex flex-col items-center gap-1 opacity-60">
+        <div class="text-[9px] tracking-[0.5em] font-bold text-black uppercase">Dumb Brainez Productions</div>
+        <div class="text-[7px] font-bold text-black tracking-[0.2em]">DUBAI · UAE</div>
+    </div>
+
+    <div id="overlay">
+        <div class="text-[#00ff88] text-xs font-bold tracking-[0.5em] mb-4">TAKEOVER COMPLETE</div>
+        <h1 id="win-msg" class="text-white text-5xl font-black mb-12 italic win-glow text-center uppercase">WINNER</h1>
+        <button id="rematch-btn" class="btn-rematch">Rematch</button>
+    </div>
+
+    <script>
+        let pos = 50;
+        let active = false; 
+        let gameOver = false;
+
+        const sideL = document.getElementById('side-l');
+        const sideR = document.getElementById('side-r');
+        const zoneL = document.getElementById('zone-l');
+        const zoneR = document.getElementById('zone-r');
+        const textL = document.getElementById('text-l');
+        const textR = document.getElementById('text-r');
+        const overlay = document.getElementById('overlay');
+        const winMsg = document.getElementById('win-msg');
+        const rematchBtn = document.getElementById('rematch-btn');
+
+        function tap(player) {
+            if (gameOver) return;
+
+            if (!active) {
+                if (player === 'L') {
+                    zoneL.classList.add('active-green');
+                    zoneR.classList.remove('active-green');
+                    textL.innerText = "RED";
+                    textR.innerText = "BLUE";
+                } else {
+                    zoneR.classList.add('active-green');
+                    zoneL.classList.remove('active-green');
+                    textL.innerText = "GREY";
+                    textR.innerText = "RED";
+                }
+                active = true;
+                return;
+            }
+
+            // Power shift per tap
+            if (player === 'L') pos -= 2.5; // Slightly faster shift for more hype
+            else pos += 2.5;
+
+            update();
+        }
+
+        function update() {
+            if (pos < 0) pos = 0;
+            if (pos > 100) pos = 100;
+
+            sideL.style.width = (100 - pos) + '%';
+            sideR.style.width = pos + '%';
+
+            if (pos <= 0) finish(textL.innerText);
+            if (pos >= 100) finish(textR.innerText);
+        }
+
+        function finish(winner) {
+            gameOver = true;
+            overlay.style.display = 'flex';
+            winMsg.innerText = winner + " WINS!";
+            
+            // Haptic vibration for mobile if supported
+            if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
+            }
+        }
+
+        function reset() {
+            pos = 50;
+            active = false; 
+            gameOver = false;
+            overlay.style.display = 'none';
+            
+            // Revert labels to start state
+            textL.innerText = "GREY";
+            textR.innerText = "RED";
+            zoneL.classList.remove('active-green');
+            zoneR.classList.add('active-green');
+            
+            update();
+        }
+
+        // Attach reset to multiple events for compatibility
+        rematchBtn.addEventListener('click', reset);
+        rematchBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            reset();
+        });
+
+        // Global touch handler for gameplay - detects touch on screen halves
+        window.addEventListener('touchstart', (e) => {
+            if (gameOver) return;
+
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const x = e.changedTouches[i].clientX;
+                tap(x < window.innerWidth / 2 ? 'L' : 'R');
+            }
+        }, { passive: false });
+
+    </script>
+</body>
+</html>
